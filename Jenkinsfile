@@ -7,31 +7,44 @@ pipeline {
     }
 
     environment {
-        IMAGE_NAME = 'syedaaaa123/square-area'
-        IMAGE_TAG = 'latest'
+        DOCKERHUB_USERNAME = 'syedaaaa123'
+        IMAGE_NAME = 'square-area'
     }
 
     stages {
 
-        stage('Checkout') {
+        stage('Git Checkout') {
             steps {
-                checkout scm
+                git branch: 'main',
+                url: 'YOUR_GITHUB_REPOSITORY_URL'
             }
         }
 
-        stage('Build and Test') {
+        stage('Build') {
             steps {
-                bat 'mvn clean package'
+                bat 'mvn clean compile'
+            }
+        }
+
+        stage('Test') {
+            steps {
+                bat 'mvn test'
+            }
+        }
+
+        stage('Package') {
+            steps {
+                bat 'mvn package'
             }
         }
 
         stage('Docker Build') {
             steps {
-                bat 'docker build -t %IMAGE_NAME%:%IMAGE_TAG% .'
+                bat 'docker build -t %DOCKERHUB_USERNAME%/%IMAGE_NAME%:latest .'
             }
         }
 
-        stage('Docker Hub Login and Push') {
+        stage('Docker Hub Push') {
             steps {
                 withCredentials([usernamePassword(
                     credentialsId: 'dockerhub-credentials',
@@ -39,13 +52,8 @@ pipeline {
                     passwordVariable: 'DOCKER_TOKEN'
                 )]) {
                     bat '''
-                        @echo off
                         echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin
-                        if errorlevel 1 exit /b 1
-
-                        docker push %IMAGE_NAME%:%IMAGE_TAG%
-                        if errorlevel 1 exit /b 1
-
+                        docker push %DOCKERHUB_USERNAME%/%IMAGE_NAME%:latest
                         docker logout
                     '''
                 }
@@ -55,15 +63,10 @@ pipeline {
 
     post {
         success {
-            echo 'Application built and Docker image pushed successfully!'
+            echo 'Build and Docker Hub push successful!'
         }
-
         failure {
-            echo 'Pipeline failed. Check Console Output.'
-        }
-
-        always {
-            echo 'Pipeline execution finished.'
+            echo 'Pipeline failed!'
         }
     }
 }
