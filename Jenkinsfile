@@ -9,6 +9,7 @@ pipeline {
     environment {
         DOCKERHUB_USERNAME = 'syedaaaa123'
         IMAGE_NAME = 'square-area'
+        DOCKER = 'C:\\Users\\Lenovo\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
     }
 
     stages {
@@ -40,7 +41,7 @@ pipeline {
 
         stage('Docker Build') {
             steps {
-                bat 'docker build -t %DOCKERHUB_USERNAME%/%IMAGE_NAME%:latest .'
+                bat '"%DOCKER%" build -t %DOCKERHUB_USERNAME%/%IMAGE_NAME%:latest .'
             }
         }
 
@@ -52,9 +53,9 @@ pipeline {
                     passwordVariable: 'DOCKER_TOKEN'
                 )]) {
                     bat '''
-                        echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin
-                        docker push %DOCKERHUB_USERNAME%/%IMAGE_NAME%:latest
-                        docker logout
+                        echo %DOCKER_TOKEN% | "%DOCKER%" login -u %DOCKER_USER% --password-stdin
+                        "%DOCKER%" push %DOCKERHUB_USERNAME%/%IMAGE_NAME%:latest
+                        "%DOCKER%" logout
                     '''
                 }
             }
